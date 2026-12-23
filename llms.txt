@@ -1,0 +1,42 @@
+# For the Humans: An Argument Guide
+
+> Every objection to human emancipation deserves to be taken seriously. A guide for people who want to talk better and think more clearly about equality, discrimination and power. It systematically catalogs the ideas used to justify some humans counting for less than others, to defend the concentration of power or to attack knowledge, and shows how each one is usually phrased, where it fails and which errors and biases make it convincing.
+
+Free to read, with no sign-up. English edition of Guia de Argumentação Pelos Humanos (https://peloshumanos.biblioverse.org) and sister site of For the Animals: An Argument Guide (https://fortheanimals.biblioverse.org). Each argument has a page with its common wordings, its main flaw, the related fallacies and biases and the guarantees it threatens.
+
+## How to use it
+
+- [Start here](https://forthehumans.biblioverse.org/start-here.html): the criterion of relevance and sentience, the guide's commitments and its four parts
+- [About the guide](https://forthehumans.biblioverse.org/about.html): what the project is, how sources are treated and the tone it adopts
+- [What is owed to each person](https://forthehumans.biblioverse.org/guarantees.html): 29 basic guarantees, from life to a fair trial, with the legitimate exceptions and the arguments that attack each one
+
+## Arguments
+
+- [All arguments](https://forthehumans.biblioverse.org/#arguments): the 225 arguments used against equality among humans, with the main flaw of each one
+- [The families](https://forthehumans.biblioverse.org/families.html): the arguments grouped by logic of domination and by the movement that confronts it
+- [Family A: Hierarchy and "natural" inequality](https://forthehumans.biblioverse.org/families/a.html): Does any difference between people justify some of them counting for less? Who confronts it: equal consideration.
+- [Family O: Status, money and appearance](https://forthehumans.biblioverse.org/families/o.html): Does having more money, status or good looks make someone happier, or make that person worth more? Who confronts it: the good life beyond status.
+- [Family B: Sexism and patriarchy](https://forthehumans.biblioverse.org/families/b.html): Does being a woman justify less power, less pay, less freedom? Who confronts it: feminism.
+- [Family C: Racism](https://forthehumans.biblioverse.org/families/c.html): Does skin color or origin justify different treatment? Who confronts it: anti-racism.
+- [Family D: Ableism](https://forthehumans.biblioverse.org/families/d.html): Does a disability make someone's interests matter less? Who confronts it: the disability rights movement.
+- [Family E: Ageism and adultism](https://forthehumans.biblioverse.org/families/e.html): Does age justify disregarding what someone wants and feels? Who confronts it: the fight against ageism and for the rights of children and older people.
+- [Family F: Xenophobia and exclusionary nationalism](https://forthehumans.biblioverse.org/families/f.html): Does the place where someone was born change what we owe them? Who confronts it: the fight against xenophobia, and cosmopolitanism.
+- [Family G: LGBTphobia and transphobia](https://forthehumans.biblioverse.org/families/g.html): Do sexual orientation or gender identity justify fewer rights? Who confronts it: respect for sexual orientation and gender identity.
+- [Family H: Sexual moralism: bodies and relationships](https://forthehumans.biblioverse.org/families/h.html): Who decides how informed adults relate to one another and use their own bodies? Who confronts it: freedom in relationships and over one's body.
+- [Family I: Classism and aporophobia](https://forthehumans.biblioverse.org/families/i.html): Is poverty the fault of those who are poor? Who confronts it: social and economic justice.
+- [Family N: Autonomy over one's own life](https://forthehumans.biblioverse.org/families/n.html): Who decides about each person's life, and at what point does that decision start to affect others? Who confronts it: autonomy, harm reduction and the limit of harm to others.
+- [Family J: Concentration of power](https://forthehumans.biblioverse.org/families/j.html): Can someone have too much power, even if they are competent or well-intentioned? Who confronts it: democracy and the distribution of power.
+- [Family K: Anti-science, relativism and hyper-skepticism](https://forthehumans.biblioverse.org/families/k.html): If science can be wrong, is everything equally valid? Who confronts it: the defense of knowledge.
+- [Family L: Evasions and freedom as a shield](https://forthehumans.biblioverse.org/families/l.html): Does saying "it's just my opinion" end the discussion about who gets hurt? Who confronts it: honest conversation.
+- [Family M: Attacks on movements and activists](https://forthehumans.biblioverse.org/families/m.html): Does a flaw in someone who defends a cause make the cause false? Who confronts it: separating the cause from those who defend it.
+- [Political and ethical objections](https://forthehumans.biblioverse.org/political-objections.html): what each theory says to exclude people, and why that contradicts its own principle
+- [Practice answers](https://forthehumans.biblioverse.org/practice.html): practice mode, with the objection shown and the answer hidden
+
+## Errors
+
+- [Fallacies](https://forthehumans.biblioverse.org/fallacies.html): the errors of logic that explain a good part of the catalogue
+- [Biases](https://forthehumans.biblioverse.org/biases.html): the psychological mechanisms that make these arguments convincing
+
+## For the movement itself
+
+- [Stop saying this](https://forthehumans.biblioverse.org/stop-saying.html): 37 arguments used by people who defend equality that don't withstand scrutiny, and how to say it better
