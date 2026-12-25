@@ -6,16 +6,30 @@
   var norm = function (s) { return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
 
   /* índice de busca (assets/busca.json): carregado uma vez, quando alguém abre ou usa uma busca */
-  var dados = null, pedindo = null, esperando = [];
+  var dados = null, pedindo = null, falhou = false, esperando = [];
   var carrega = function (pronto) {
     if (dados) { pronto(); return; }
-    esperando.push(pronto);
+    if (esperando.indexOf(pronto) < 0) esperando.push(pronto);
     if (pedindo) return;
-    pedindo = fetch(base + 'assets/busca.json').then(function (r) { return r.json(); }).then(function (j) {
+    falhou = false;
+    pedindo = fetch(base + 'assets/busca.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
       // campos já normalizados: título, outras formas, subtítulo, descrição e palavras do conteúdo
       j.forEach(function (d) { d.n = [norm(d.t), norm(d.k), norm(d.s), norm(d.d), d.c || '']; });
       dados = j; esperando.forEach(function (f) { f(); }); esperando = [];
-    }).catch(function () { pedindo = null; });   // se a rede falhar, a próxima tecla tenta de novo, em vez de travar a busca
+    }).catch(function () {                       // se a rede falhar, a busca avisa, e a próxima tecla tenta de novo
+      if (dados) return;
+      pedindo = null; falhou = true;
+      var fs = esperando; esperando = []; fs.forEach(function (f) { f(); });
+    });
+  };
+  // Aviso no lugar dos resultados: carregando, falha na rede ou nada encontrado.
+  var recado = function (caixa, nada) {
+    var p = document.createElement('p');
+    p.textContent = dados ? nada : falhou ? 'The search did not load. Check your connection and try again.' : 'Loading the search…';
+    caixa.appendChild(p); return p.textContent;
+  };
+  var recadoPerto = function (caixa) {
+    var p = document.createElement('p'); p.textContent = 'Nothing with all those words. The closest ones:'; caixa.appendChild(p);
   };
   // Ordem em três faixas, sempre nesta prioridade:
   //   1. todas as palavras no título;
@@ -59,41 +73,67 @@
     }
     return melhor;
   };
-  var procura = function (texto, max) {
-    var t = norm(texto).trim(), termos = t.split(/\s+/).filter(function (x) { return x.length >= 2; });
-    if (!termos.length || !dados) return [];
-    var achados = [];
-    dados.forEach(function (d, ordem) {
-      var i, c, k, faixa = 3, p = 0;
-      // faixa 1: todas no título
-      for (i = 0; i < termos.length; i++) { k = achaTermo(d.n[0], termos[i]); if (!k) { faixa = 0; break; } p += k; }
-      if (faixa) {
-        if (termos.length > 1 && d.n[0].indexOf(t) >= 0) p += 10;   // a frase inteira, nessa ordem
-        achados.push({ d: d, f: 3, p: p, o: ordem }); return;
-      }
-      // faixa 2: todas em algum lugar do texto
-      faixa = 2; p = 0;
-      for (i = 0; i < termos.length; i++) {
-        var melhor = 0;
-        for (c = 0; c < 5; c++) { k = achaTermo(d.n[c], termos[i]); if (k) { var v = PESOS[c] * (k === 2 ? 1 : 0.6); if (v > melhor) melhor = v; } }
-        if (!melhor) { faixa = 0; break; }
-        p += melhor;
-      }
-      if (faixa) { achados.push({ d: d, f: 2, p: p, o: ordem }); return; }
-      // faixa 3: cada palavra aparece ou tem uma parecida no título, nas outras formas ou no subtítulo
-      p = 0;
-      for (i = 0; i < termos.length; i++) {
-        var achou = 0;
-        for (c = 0; c < 5 && !achou; c++) if (achaTermo(d.n[c], termos[i])) achou = 1;
-        if (!achou) achou = parecida(d, termos[i]) * 0.9;
-        if (!achou) return;
-        p += achou;
-      }
-      achados.push({ d: d, f: 1, p: p, o: ordem });
+  var pontua = function (d, t, termos) {             // devolve [faixa, pontos]; faixa 0 = fora
+    var i, c, k, faixa = 3, p = 0;
+    // faixa 1: todas no título
+    for (i = 0; i < termos.length; i++) { k = achaTermo(d.n[0], termos[i]); if (!k) { faixa = 0; break; } p += k; }
+    if (faixa) {
+      if (termos.length > 1 && d.n[0].indexOf(t) >= 0) p += 10;   // a frase inteira, nessa ordem
+      return [3, p];
+    }
+    // faixa 2: todas em algum lugar do texto
+    faixa = 2; p = 0;
+    for (i = 0; i < termos.length; i++) {
+      var melhor = 0;
+      for (c = 0; c < 5; c++) { k = achaTermo(d.n[c], termos[i]); if (k) { var v = PESOS[c] * (k === 2 ? 1 : 0.6); if (v > melhor) melhor = v; } }
+      if (!melhor) { faixa = 0; break; }
+      p += melhor;
+    }
+    if (faixa) return [2, p];
+    // faixa 3: cada palavra aparece ou tem uma parecida no título, nas outras formas ou no subtítulo
+    p = 0;
+    for (i = 0; i < termos.length; i++) {
+      var achou = 0;
+      for (c = 0; c < 5 && !achou; c++) if (achaTermo(d.n[c], termos[i])) achou = 1;
+      if (!achou) achou = parecida(d, termos[i]) * 0.9;
+      if (!achou) return [0, 0];
+      p += achou;
+    }
+    return [1, p];
+  };
+  // Palavras que quase não ajudam a achar um argumento (já sem acento): só saem da busca quando a frase inteira não acha nada.
+  var VAZIAS = ' an the of in on at to for from by with and or but if so as is are was were be been am do does did don doesn isn aren didn wouldn can cannot would should could will just it its this that these those there he she they we you me my your our their his her them us what who why how when then than very really too also have has had not no oh ah ok well about huh hey re ve ll ';
+  var temComeco = function (d, campos, termo) { return campos.some(function (c) { return achaTermo(d.n[c], termo) === 2; }); };
+  // Último recurso para frases longas: o item precisa ter pelo menos metade das palavras no título, nas outras formas ou no subtítulo.
+  var perto = function (d, termos) {
+    var n = 0, p = 0;
+    termos.forEach(function (x) {
+      if (temComeco(d, [0], x)) { n++; p += 3; }
+      else if (temComeco(d, [1, 2], x)) { n++; p += 2; }
     });
+    return n * 2 >= termos.length ? [2, n * 10 + p] : [0, 0];
+  };
+  var procura = function (texto, max) {
+    // a pontuação separa as palavras, mas não faz parte delas: "carne?" procura "carne"
+    var t = norm(texto).replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ''), termos = t.split(/[^a-z0-9]+/).filter(function (x) { return x.length >= 2; });
+    if (!termos.length || !dados) return [];
+    var passa = function (conta) {
+      var l = [];
+      dados.forEach(function (d, ordem) { var r = conta(d); if (r[0]) l.push({ d: d, f: r[0], p: r[1], o: ordem }); });
+      return l;
+    };
+    var firme = function (l) { return l.some(function (x) { return x.f > 1; }); };   // mais do que palavras parecidas
+    var achados = passa(function (d) { return pontua(d, t, termos); });
+    if (!firme(achados) && termos.length > 1) {
+      var fortes = termos.filter(function (x) { return VAZIAS.indexOf(' ' + x + ' ') < 0; }), outros = [];
+      if (fortes.length && fortes.length < termos.length) outros = passa(function (d) { return pontua(d, fortes.join(' '), fortes); });
+      if (firme(outros) || !achados.length) achados = outros;
+      if (!achados.length && fortes.length > 1) { achados = passa(function (d) { return perto(d, fortes); }); achados.perto = true; }
+    }
     // empate: o título mais curto primeiro ("Veganismo" antes de "Veganismo abolicionista")
     achados.sort(function (a, b) { return b.f - a.f || b.p - a.p || a.d.t.length - b.d.t.length || a.o - b.o; });
-    return achados.slice(0, max).map(function (x) { return x.d; });
+    var saida = achados.slice(0, max).map(function (x) { return x.d; }); saida.perto = !!achados.perto;
+    return saida;
   };
 
   var hamb = $('.hamb'), menu = $('.menu');
@@ -122,26 +162,47 @@
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') subs.forEach(function (d) { if (d.open) { d.open = false; d.querySelector('summary').focus(); } }); });
 
   /* busca */
-  var ov = $('#busca'), q = $('#q'), res = $('#res'), idx = -1;
-  function abre() { ov.hidden = false; q.value = ''; res.textContent = ''; q.focus(); carrega(function () { if (q.value) mostraBusca(); }); }
-  function fecha() { ov.hidden = true; }
+  var ov = $('#busca'), q = $('#q'), res = $('#res'), resN = document.createElement('p'), idx = -1, volta = null;
+  resN.className = 'so-leitor'; resN.setAttribute('role', 'status'); resN.id = 'res-n'; res.parentNode.appendChild(resN); res.parentNode.setAttribute('aria-modal', 'true');
+  function abre() {
+    if (ov.hidden) volta = document.activeElement;
+    ov.hidden = false; q.value = ''; res.textContent = ''; resN.textContent = ''; q.focus(); carrega(mostraBusca);
+  }
+  // Ao fechar, o foco volta para onde estava antes de abrir.
+  function fecha() {
+    if (ov.hidden) return;
+    ov.hidden = true;
+    if (volta && volta !== document.body && volta.focus) volta.focus({ preventScroll: true });
+    volta = null;
+  }
   $$('.bbusca').forEach(function (b) { b.addEventListener('click', abre); });
   ov.addEventListener('click', function (e) { if (e.target === ov) fecha(); });
   document.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); abre(); }
     if (e.key === 'Escape') fecha();
   });
+  // Com a busca aberta, Tab circula entre o campo e os resultados, sem escapar para a página de trás.
+  ov.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab') return;
+    var fs = [q].concat($$('a', res)), prim = fs[0], ult = fs[fs.length - 1], onde = document.activeElement;
+    if (e.shiftKey && onde === prim) { e.preventDefault(); ult.focus(); }
+    else if (!e.shiftKey && onde === ult) { e.preventDefault(); prim.focus(); }
+  });
+  // Resultado na própria página (um verbete, por exemplo) também fecha a busca.
+  res.addEventListener('click', function (e) { if (e.target.closest('a') && !e.ctrlKey && !e.metaKey && !e.shiftKey) fecha(); });
   function mostraBusca() {
-    var t = norm(q.value).trim(); res.textContent = ''; idx = -1;
-    if (t.length < 2 || !dados) return;
+    var t = norm(q.value).trim(); res.textContent = ''; resN.textContent = ''; idx = -1;
+    if (t.length < 2) return;
     var ach = procura(q.value, 20);
-    if (!ach.length) { var p = document.createElement('p'); p.textContent = 'Nothing found. Try another word from the objection.'; res.appendChild(p); return; }
+    if (!ach.length) { resN.textContent = recado(res, 'Nothing found. Try another word from the objection.'); return; }
+    resN.textContent = ach.length + (ach.length === 1 ? ' result' : ' results');   // para leitores de tela
+    if (ach.perto) recadoPerto(res);
     ach.forEach(function (d) {
       var a = document.createElement('a'); a.href = base + d.u; a.textContent = d.t;
       var s = document.createElement('small'); s.textContent = d.s; a.appendChild(s); res.appendChild(a);
     });
   }
-  q.addEventListener('input', function () { carrega(mostraBusca); });
+  q.addEventListener('input', function () { carrega(mostraBusca); if (!dados) mostraBusca(); });
   q.addEventListener('keydown', function (e) {
     var ls = $$('a', res); if (!ls.length) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -218,11 +279,10 @@
   /* treino com cartões */
   var td = $('#t-dados');
   if (td) {
-    var D = JSON.parse(td.textContent), mod = $('#t-mod'), fila = [], pos = 0, sabia = 0, vistas = 0, cad = false;
+    var D = JSON.parse(td.textContent), mod = $('#t-mod'), baralho = [], fila = [], pos = 0, sabia = 0, vistas = 0, cad = false;
     var acha = function (c) { return D.cartas.filter(function (x) { return x.c === c; })[0]; };
     var mistura = function (l) { l = l.slice(); for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = l[i]; l[i] = l[j]; l[j] = t; } return l; };
     var carta = function () {
-      if (pos >= fila.length) { pos = 0; if (!cad) fila = mistura(fila); }
       var c = fila[pos];
       $('#t-cod').textContent = c.c; $('#t-cod').style.color = c.cor;
       $('#t-pos').textContent = (pos + 1) + ' of ' + fila.length;
@@ -235,13 +295,20 @@
       if (v === 'todos') fila = mistura(D.cartas);
       else if (v.indexOf('fam:') === 0) fila = mistura(D.cartas.filter(function (x) { return x.fam === v.slice(4); }));
       else { cad = true; fila = D.cadeias[+v.slice(4)].cods.map(acha); }
-      pos = 0; sabia = 0; vistas = 0; $('#t-placar').textContent = ''; carta();
+      baralho = fila.slice(); pos = 0; sabia = 0; vistas = 0; $('#t-placar').textContent = ''; carta();
     };
     var proxima = function (ok) {
       vistas++; if (ok) sabia++;
-      $('#t-placar').textContent = 'You knew ' + sabia + ' of ' + vistas + '.';
+      var placar = 'You knew ' + sabia + ' of ' + vistas + '.';
       if (!ok && !cad) fila.push(fila[pos]);
-      pos++; carta();
+      pos++;
+      /* fim da rodada: mostra o resultado e recomeça com o baralho original, sem as cartas repetidas para rever */
+      if (pos >= fila.length) {
+        placar = 'End of the round: you knew ' + sabia + ' of ' + vistas + '. A new one has started.';
+        pos = 0; sabia = 0; vistas = 0; fila = cad ? baralho.slice() : mistura(baralho);
+      }
+      $('#t-placar').textContent = placar; carta();
+      $('#t-ver').focus({ preventScroll: true });   // o botão clicado some; o foco segue para o próximo passo
     };
     $('#t-ver').addEventListener('click', function () { $('#t-res').hidden = false; this.hidden = true; $('#t-sabia').hidden = false; $('#t-rever').hidden = false; $('#t-sabia').focus(); });
     $('#t-sabia').addEventListener('click', function () { proxima(true); });
@@ -264,7 +331,8 @@
       var t = norm(hq.value).trim(); hres.textContent = '';
       hres.hidden = t.length < 2; if (hres.hidden) return;
       var ach = procura(hq.value, 8);
-      if (!ach.length) { var p = document.createElement('p'); p.textContent = 'Nothing found. Try another word.'; hres.appendChild(p); return; }
+      if (!ach.length) { recado(hres, 'Nothing found. Try another word.'); return; }
+      if (ach.perto) recadoPerto(hres);
       ach.forEach(function (d) {
         var a = document.createElement('a'); a.href = base + d.u;
         var m = /^([A-Z]\d{1,2})\. (.*)$/.exec(d.t);
@@ -273,7 +341,7 @@
       });
     };
     hq.addEventListener('focus', function () { carrega(function () {}); });
-    hq.addEventListener('input', function () { carrega(mostraH); });
+    hq.addEventListener('input', function () { carrega(mostraH); if (!dados) mostraH(); });
     /* divisória da família visível */
     var gs = $$('.guias a');
     /* a divisória troca no momento em que o bloco da família chega à altura das divisórias */
@@ -386,7 +454,7 @@
         });
         atual.appendChild(g);
       } else {
-        atual.appendChild(el('p', 'rac-fim', n.raiz ? 'This is one of the roots: the point where the conversation usually ends. From here, almost all that is left is frankness or the end of the conversation.' : 'There are no catalogued paths from this argument yet. When an objection runs out, the conversation usually goes back to one of the roots.'));
+        atual.appendChild(el('p', 'rac-fim', n.raiz ? 'This is one of the roots: the point where the conversation usually ends. From here, almost all that is left is frankness or the end of the conversation.' : 'There are no cataloged paths from this argument yet. When an objection runs out, the conversation usually goes back to one of the roots.'));
         if (!n.raiz) {
           var gr = el('div', 'rac-opc');
           RD.raizes.forEach(function (rz) {

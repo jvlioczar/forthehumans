@@ -234,7 +234,7 @@
       '<button type="button" class="btn alt" data-k="copiar-img">Copy image</button>' +
       '<button type="button" class="btn alt" data-k="link">Copy link to passage</button>' +
       (navigator.share ? '<button type="button" class="btn alt" data-k="share">Share…</button>' : '') + '</p>' +
-      '<p class="fino">The image comes ready for social media. The link opens this page scrolled to the passage, with it highlighted, in browsers that support this feature.</p>');
+      '<p class="fino">The image is ready for social media. The link opens this page scrolled to the passage, with it highlighted, in browsers that support this feature.</p>');
     var cv = $('canvas', c);
     var pinta = function () { cv.width = fmt.w; cv.height = fmt.h; desenha(cv, t); };
     var f = document.fonts && document.fonts.load

@@ -34,14 +34,14 @@ Free to read, with no sign-up. English edition of Guia de Argumentação Pelos H
 
 ## Errors
 
-- [Fallacies](https://forthehumans.biblioverse.org/fallacies.html): the errors of logic that explain a good part of the catalogue
+- [Fallacies](https://forthehumans.biblioverse.org/fallacies.html): the errors of logic that explain a good part of the catalog
 - [Biases](https://forthehumans.biblioverse.org/biases.html): the psychological mechanisms that make these arguments convincing
 
 ## For the movement itself
 
 - [Stop saying this](https://forthehumans.biblioverse.org/stop-saying.html): 37 arguments used by people who defend equality that don't withstand scrutiny, and how to say it better
 
-## Full catalogue
+## Full catalog
 
 ### A. Hierarchy and "natural" inequality
 
